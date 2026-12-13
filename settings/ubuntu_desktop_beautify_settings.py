@@ -30,6 +30,11 @@ RESET_KEYS = [
     'dock-spacing',
     'dock-bottom-margin',
     'dock-width',
+    'panel-glass',
+    'panel-glass-tint',
+    'panel-glass-radius',
+    'panel-glass-edge',
+    'panel-glass-blur',
     'blur',
     'top-offset',
     'hide-panel-clock',
@@ -281,6 +286,25 @@ class SettingsWindow(Adw.ApplicationWindow):
                 title='Dock 图标大小',
                 subtitle='未检测到 Ubuntu Dock，无法调整',
             ))
+
+        # 4. 面板液态玻璃
+        panel_group = Adw.PreferencesGroup(
+            title='面板液态玻璃',
+            description='让 GNOME 顶栏背景也使用液态玻璃；参数与气泡、Dock 完全独立。',
+        )
+        page.add(panel_group)
+        make_switch(panel_group, settings, 'panel-glass', '启用面板玻璃',
+                    '顶栏变为液态玻璃，窗口内容会透过顶栏显示')
+        tint_row = make_slider(panel_group, settings, 'panel-glass-tint',
+                               '染色浓度', '百分比，0 = 最透明', 0, 40)
+        radius_row = make_slider(panel_group, settings, 'panel-glass-radius',
+                                 '圆角', '占面板高度的百分比，0 = 直角', 0, 50, step=5)
+        edge_row = make_slider(panel_group, settings, 'panel-glass-edge',
+                               '边缘折射', '折射带厚度，像素', 2, 30)
+        blur_row = make_slider(panel_group, settings, 'panel-glass-blur',
+                               '模糊强度', '背景模糊半径，0 = 不模糊', 0, 20)
+        for row in (tint_row, radius_row, edge_row, blur_row):
+            bind_sensitive(row, settings, 'panel-glass')
 
         # 4. 显示内容
         content_group = Adw.PreferencesGroup(title='显示内容')

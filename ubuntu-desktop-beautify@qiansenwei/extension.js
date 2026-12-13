@@ -492,6 +492,9 @@ export default class StatusBubblesExtension extends Extension {
         this._indicatorBubbles = new Map();
         this._dockGlass = new Map();
         this._dockGlassQueued = false;
+        this._panelGlass = null;
+        this._bmsPanelSettings = null;
+        this._bmsPanelBlurSaved = null;
         this._getAppIndicatorIcons = null;
         this._iconTheme = new St.IconTheme();
         this._indicatorSignals = new Map();
@@ -736,6 +739,7 @@ export default class StatusBubblesExtension extends Extension {
 
         this._pill = null;
         this._clearDockGlass();
+        this._clearPanelGlass();
         this._box = null;
         this._stats = null;
         this._settings = null;
@@ -787,6 +791,7 @@ export default class StatusBubblesExtension extends Extension {
                 this._syncMonitorBars();
                 this._updatePosition();
                 this._applyDockGlass();
+                this._applyPanelGlass();
             }));
 
         add(this._box,
@@ -1316,6 +1321,200 @@ export default class StatusBubblesExtension extends Extension {
             this._setupDockGlass(bg);
     }
 
+    _applyPanelGlass() {
+        if (!this._settings)
+            return;
+
+        const panelBox = Main.layoutManager.panelBox;
+        const panel = Main.panel;
+        if (!panelBox || !panel)
+            return;
+
+        const want = this._settings.get_boolean('panel-glass') &&
+            this._bmsActive && !!this._DynamicPipeline;
+        if (!want) {
+            this._clearPanelGlass();
+            return;
+        }
+
+        // 接管顶栏玻璃时让 BMS 自带的面板 blur 让位，避免两层捕获叠加
+        this._setBmsPanelBlur(true);
+
+        let state = this._panelGlass;
+        if (!state) {
+            const glassBg = new St.Widget({
+                name: 'sb-panel-glass',
+                reactive: false,
+            });
+            glassBg.add_constraint(new Clutter.BindConstraint({
+                source: panelBox,
+                coordinate: Clutter.BindCoordinate.SIZE,
+            }));
+            glassBg.set_position(0, 0);
+            panelBox.add_child(glassBg);
+            try {
+                panelBox.set_child_below_sibling(glassBg, panel);
+            } catch (e) {
+                // panel 不在 panelBox 下时，至少保证玻璃在最底层
+                try {
+                    panelBox.set_child_at_index(glassBg, 0);
+                } catch (e2) {
+                    // 层级设置不可用
+                }
+            }
+
+            const holder = {_sbGlassBg: glassBg};
+            const ids = [
+                panelBox.connect('notify::width', () => this._syncPanelGlass()),
+                panelBox.connect('notify::height', () => this._syncPanelGlass()),
+            ];
+            state = {
+                panelBox,
+                panel,
+                glassBg,
+                holder,
+                ids,
+                baseStyle: panel.get_style() ?? '',
+                lastSig: '',
+            };
+            this._panelGlass = state;
+
+            try {
+                panel.set_style('background-color: transparent;');
+            } catch (e) {
+                // 面板已销毁
+            }
+            console.log('[ubuntu-desktop-beautify] panel glass enabled');
+        }
+
+        this._syncPanelGlass();
+    }
+
+    _syncPanelGlass() {
+        const state = this._panelGlass;
+        if (!state || !this._settings)
+            return;
+
+        let width = 0;
+        let height = 0;
+        try {
+            width = state.panelBox.width ?? 0;
+            height = state.panelBox.height ?? 0;
+        } catch (e) {
+            return;
+        }
+        if (width <= 0 || height <= 0)
+            return;
+
+        const shortSide = Math.min(width, height);
+        const radiusPct = this._settings.get_int('panel-glass-radius');
+        const radius = Math.max(0, Math.round(shortSide * radiusPct / 100));
+        const glassTint = this._settings.get_int('panel-glass-tint');
+        const glassEdge = this._settings.get_int('panel-glass-edge');
+        const glassBlur = this._settings.get_int('panel-glass-blur');
+        const metrics = {
+            scale: height / 44,
+            height,
+            radius,
+            glassEdge,
+            glassRim: Math.max(1, Math.round(
+                1.5 * Math.max(0.6, Math.min(1.5, height / 44)) * 100) / 100),
+            glassTint: glassTint / 100,
+            glassBlur,
+        };
+        state.holder._metrics = metrics;
+
+        try {
+            state.glassBg.set_style(`border-radius: ${radius}px;`);
+        } catch (e) {
+            // 已销毁
+        }
+
+        this._applyGlassTo(state.holder);
+        const ok = !!(state.holder._sbCapture ||
+            (state.holder._sbEffects?.length > 0));
+        const sig = `${width}x${height} radius=${radius} tint=${glassTint} ` +
+            `edge=${glassEdge} blur=${glassBlur} ok=${ok}`;
+        if (sig !== state.lastSig) {
+            state.lastSig = sig;
+            console.log(`[ubuntu-desktop-beautify] panel glass ${sig}`);
+        }
+    }
+
+    _clearPanelGlass() {
+        this._setBmsPanelBlur(false);
+
+        const state = this._panelGlass;
+        if (!state)
+            return;
+        this._panelGlass = null;
+
+        for (const id of state.ids ?? []) {
+            try {
+                state.panelBox.disconnect(id);
+            } catch (e) {
+                // 已断开
+            }
+        }
+
+        this._removeGlassEffects(state.holder);
+
+        try {
+            state.panel.set_style(state.baseStyle || null);
+        } catch (e) {
+            // 已销毁
+        }
+
+        try {
+            state.glassBg.destroy();
+        } catch (e) {
+            // 已销毁
+        }
+
+        console.log('[ubuntu-desktop-beautify] panel glass disabled');
+    }
+
+    _ensureBmsPanelSettings() {
+        if (this._bmsPanelSettings)
+            return this._bmsPanelSettings;
+        try {
+            const ext = Main.extensionManager.lookup('blur-my-shell@aunetx');
+            const dir = ext?.path ? `${ext.path}/schemas` : null;
+            if (!dir)
+                return null;
+            const source = Gio.SettingsSchemaSource.new_from_directory(
+                dir, Gio.SettingsSchemaSource.get_default(), false);
+            const schema = source?.lookup(
+                'org.gnome.shell.extensions.blur-my-shell.panel', true);
+            if (schema)
+                this._bmsPanelSettings = new Gio.Settings({settings_schema: schema});
+        } catch (e) {
+            this._bmsPanelSettings = null;
+        }
+        return this._bmsPanelSettings;
+    }
+
+    _setBmsPanelBlur(disable) {
+        const settings = this._ensureBmsPanelSettings();
+        if (!settings)
+            return;
+        try {
+            if (disable) {
+                if (this._bmsPanelBlurSaved === null)
+                    this._bmsPanelBlurSaved = settings.get_boolean('blur');
+                if (this._bmsPanelBlurSaved && settings.get_boolean('blur'))
+                    settings.set_boolean('blur', false);
+            } else if (this._bmsPanelBlurSaved !== null) {
+                const saved = this._bmsPanelBlurSaved;
+                this._bmsPanelBlurSaved = null;
+                if (settings.get_boolean('blur') !== saved)
+                    settings.set_boolean('blur', saved);
+            }
+        } catch (e) {
+            // BMS 设置不可用
+        }
+    }
+
     _findDashBackgrounds() {
         const roots = [];
         const seenRoots = new Set();
@@ -1666,6 +1865,7 @@ export default class StatusBubblesExtension extends Extension {
         this._updatePosition();
         this._applyPanelOverrides();
         this._applyDockGlass();
+        this._applyPanelGlass();
     }
 
     _applyPanelOverrides() {
@@ -1694,31 +1894,39 @@ export default class StatusBubblesExtension extends Extension {
         if (!this._bmsActive)
             return;
 
-        const base = 'file:///home/qiansenwei/.local/share/gnome-shell/extensions/blur-my-shell@aunetx';
+        const bmsPath = Main.extensionManager?.lookup('blur-my-shell@aunetx')?.path;
+        const base = bmsPath ? Gio.File.new_for_path(bmsPath).get_uri() : null;
+        if (!base)
+            console.log('[ubuntu-desktop-beautify] capture unavailable: blur-my-shell 路径未知');
 
-        try {
-            const mod = await import(`${base}/effects/refraction/refraction.js`);
-            this._RefractionEffect = mod.RefractionEffect ?? null;
-        } catch (e) {
-            console.log(`[ubuntu-desktop-beautify] refraction unavailable: ${e.message}`);
+        if (base) {
+            try {
+                const mod = await import(`${base}/effects/refraction/refraction.js`);
+                this._RefractionEffect = mod.RefractionEffect ?? null;
+            } catch (e) {
+                console.log(`[ubuntu-desktop-beautify] refraction unavailable: ${e.message}`);
+            }
+
+            try {
+                const mod = await import(`${base}/effects/corner/corner.js`);
+                this._CornerEffect = mod.CornerEffect ?? null;
+            } catch (e) {
+                console.log(`[ubuntu-desktop-beautify] corner effect unavailable: ${e.message}`);
+            }
+
+            try {
+                const mod = await import(`${base}/render/dynamic_surface.js`);
+                this._DynamicPipeline = mod.DynamicPipeline ?? null;
+            } catch (e) {
+                console.log(`[ubuntu-desktop-beautify] capture unavailable: ${e.message}`);
+            }
         }
 
         try {
-            const mod = await import(`${base}/effects/corner/corner.js`);
-            this._CornerEffect = mod.CornerEffect ?? null;
-        } catch (e) {
-            console.log(`[ubuntu-desktop-beautify] corner effect unavailable: ${e.message}`);
-        }
-
-        try {
-            const mod = await import(`${base}/render/dynamic_surface.js`);
-            this._DynamicPipeline = mod.DynamicPipeline ?? null;
-        } catch (e) {
-            console.log(`[ubuntu-desktop-beautify] capture unavailable: ${e.message}`);
-        }
-
-        try {
-            const mod = await import('file:///usr/share/gnome-shell/extensions/ubuntu-appindicators@ubuntu.com/indicatorStatusIcon.js');
+            const appIndPath = Main.extensionManager?.lookup('ubuntu-appindicators@ubuntu.com')?.path
+                ?? '/usr/share/gnome-shell/extensions/ubuntu-appindicators@ubuntu.com';
+            const appIndUri = Gio.File.new_for_path(appIndPath).get_uri();
+            const mod = await import(`${appIndUri}/indicatorStatusIcon.js`);
             this._getAppIndicatorIcons = mod.getAppIndicatorIcons ?? null;
         } catch (e) {
             console.log(`[ubuntu-desktop-beautify] appindicators unavailable: ${e.message}`);
@@ -1731,6 +1939,7 @@ export default class StatusBubblesExtension extends Extension {
         for (const bubble of this._bubbles?.values() ?? [])
             this._applyGlassTo(bubble);
         this._applyDockGlass();
+        this._applyPanelGlass();
     }
 
     _applyGlassTo(widget) {
@@ -1744,7 +1953,11 @@ export default class StatusBubblesExtension extends Extension {
             return;
 
         const bg = widget._sbGlassBg;
-        const wantBlur = this._settings?.get_boolean('blur') ?? false;
+        // 面板玻璃用独立的 panel-glass-blur 决定是否走捕获模糊；
+        // 气泡与 Dock 没有该字段，继续跟随全局 blur 开关。
+        const wantBlur = typeof metrics.glassBlur === 'number'
+            ? metrics.glassBlur > 0
+            : (this._settings?.get_boolean('blur') ?? false);
 
         if (wantBlur && this._DynamicPipeline) {
             try {
@@ -1765,17 +1978,20 @@ export default class StatusBubblesExtension extends Extension {
                 const content = dp.contentActor;
                 const effects = [];
 
-                const blur = new Shell.BlurEffect();
-                blur.radius = 6;
-                blur.brightness = 1.0;
-                blur.mode = Shell.BlurMode.ACTOR;
-                content.add_effect(blur);
-                effects.push(blur);
+                const glassBlur = Math.max(0, metrics.glassBlur ?? 6);
+                if (glassBlur > 0) {
+                    const blur = new Shell.BlurEffect();
+                    blur.radius = glassBlur;
+                    blur.brightness = 1.0;
+                    blur.mode = Shell.BlurMode.ACTOR;
+                    content.add_effect(blur);
+                    effects.push(blur);
+                }
 
                 if (this._RefractionEffect) {
                     const refraction = new this._RefractionEffect({
                         strength: 1,
-                        blur_radius: 2,
+                        blur_radius: glassBlur / 3,
                         edge_size: metrics.glassEdge,
                         falloff: 1.25,
                         corner_radius: metrics.radius,
@@ -1813,10 +2029,11 @@ export default class StatusBubblesExtension extends Extension {
 
         try {
             widget._sbEffects = [];
+            const glassBlur = Math.max(0, metrics.glassBlur ?? 6);
 
             const refraction = new this._RefractionEffect({
                 strength: 1,
-                blur_radius: 6,
+                blur_radius: glassBlur / 3,
                 edge_size: metrics.glassEdge,
                 falloff: 1.25,
                 corner_radius: metrics.radius,

@@ -54,6 +54,31 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         if (dockSettings)
             dock.add(this._slider(dockSettings, 'dash-max-icon-size', 'Dock 图标大小', '像素；调大后 Dock 整体变高', 16, 64, 4));
 
+        // 面板液态玻璃（参数与气泡、Dock 独立）
+        const panelGlass = new Adw.PreferencesGroup({
+            title: '面板液态玻璃',
+            description: '让 GNOME 顶栏背景也使用液态玻璃；参数与气泡、Dock 完全独立。',
+        });
+        page.add(panelGlass);
+
+        panelGlass.add(this._switch(settings, 'panel-glass', '启用面板玻璃',
+            '顶栏变为液态玻璃，窗口内容会透过顶栏显示'));
+        const panelSliders = [
+            this._slider(settings, 'panel-glass-tint', '染色浓度', '百分比，0 = 最透明', 0, 40, 1),
+            this._slider(settings, 'panel-glass-radius', '圆角', '占面板高度的百分比，0 = 直角', 0, 50, 5),
+            this._slider(settings, 'panel-glass-edge', '边缘折射', '折射带厚度，像素', 2, 30, 1),
+            this._slider(settings, 'panel-glass-blur', '模糊强度', '背景模糊半径，0 = 不模糊', 0, 20, 1),
+        ];
+        for (const row of panelSliders)
+            panelGlass.add(row);
+        const syncPanelSensitive = () => {
+            const on = settings.get_boolean('panel-glass');
+            for (const row of panelSliders)
+                row.sensitive = on;
+        };
+        settings.connect('changed::panel-glass', syncPanelSensitive);
+        syncPanelSensitive();
+
         // 顶部气泡（只影响屏幕顶部那一排）
         const bubble = new Adw.PreferencesGroup({
             title: '顶部气泡',
@@ -69,7 +94,10 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         const resetButton = new Gtk.Button({label: '恢复默认外观', valign: Gtk.Align.CENTER});
         resetButton.connect('clicked', () => {
             for (const key of ['bubble-scale', 'corner-radius', 'group-spacing',
-                'glass-tint', 'dock-glass', 'dock-padding', 'dock-spacing', 'dock-bottom-margin', 'dock-width', 'blur', 'top-offset', 'hide-panel-clock'])
+                'glass-tint', 'dock-glass', 'dock-padding', 'dock-spacing', 'dock-bottom-margin', 'dock-width',
+                'panel-glass', 'panel-glass-tint', 'panel-glass-radius',
+                'panel-glass-edge', 'panel-glass-blur',
+                'blur', 'top-offset', 'hide-panel-clock'])
                 settings.reset(key);
         });
         const resetRow = new Adw.ActionRow({title: '恢复默认'});

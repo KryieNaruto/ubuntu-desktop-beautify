@@ -128,6 +128,40 @@
       <description>Dock 图标行左右各额外加宽的像素数，玻璃背景同步变宽。</description>
     </key>
 
+    <key name="panel-glass" type="b">
+      <default>false</default>
+      <summary>面板液态玻璃</summary>
+      <description>让 GNOME 顶栏背景也使用液态玻璃，窗口内容透过顶栏显示。</description>
+    </key>
+
+    <key name="panel-glass-tint" type="i">
+      <default>9</default>
+      <range min="0" max="40"/>
+      <summary>面板玻璃浓度</summary>
+      <description>面板玻璃的染色强度百分比，0 为最透明。</description>
+    </key>
+
+    <key name="panel-glass-radius" type="i">
+      <default>0</default>
+      <range min="0" max="50"/>
+      <summary>面板玻璃圆角</summary>
+      <description>圆角占面板高度的百分比，0 为直角。</description>
+    </key>
+
+    <key name="panel-glass-edge" type="i">
+      <default>8</default>
+      <range min="2" max="30"/>
+      <summary>面板玻璃边缘折射</summary>
+      <description>边缘折射带的厚度，单位像素。</description>
+    </key>
+
+    <key name="panel-glass-blur" type="i">
+      <default>6</default>
+      <range min="0" max="20"/>
+      <summary>面板玻璃模糊强度</summary>
+      <description>面板背景的模糊半径，0 表示不额外模糊。</description>
+    </key>
+
   </schema>
 
 </schemalist>
