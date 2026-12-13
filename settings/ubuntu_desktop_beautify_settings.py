@@ -35,6 +35,10 @@ RESET_KEYS = [
     'panel-glass-radius',
     'panel-glass-edge',
     'panel-glass-blur',
+    'window-glass',
+    'window-glass-opacity',
+    'window-glass-radius',
+    'window-glass-liquid',
     'blur',
     'top-offset',
     'hide-panel-clock',
@@ -306,7 +310,24 @@ class SettingsWindow(Adw.ApplicationWindow):
         for row in (tint_row, radius_row, edge_row, blur_row):
             bind_sensitive(row, settings, 'panel-glass')
 
-        # 4. 显示内容
+        # 5. 窗口液态玻璃
+        window_group = Adw.PreferencesGroup(
+            title='窗口液态玻璃',
+            description='让应用窗口背景也变成半透明液态玻璃；参数独立于面板与 Dock。',
+        )
+        page.add(window_group)
+        make_switch(window_group, settings, 'window-glass', '启用窗口玻璃',
+                    '所有应用窗口变为半透明液态玻璃（含聚焦窗口）')
+        make_switch(window_group, settings, 'window-glass-liquid', '液态折射',
+                    '开启使用折射+噪点管线；关闭则用普通磨砂模糊')
+        opacity_row = make_slider(window_group, settings, 'window-glass-opacity',
+                                  '不透明度', '百分比；越低窗口越透明', 40, 100)
+        window_radius_row = make_slider(window_group, settings, 'window-glass-radius',
+                                        '窗口圆角', '像素', 0, 30)
+        for row in (opacity_row, window_radius_row):
+            bind_sensitive(row, settings, 'window-glass')
+
+        # 6. 显示内容
         content_group = Adw.PreferencesGroup(title='显示内容')
         page.add(content_group)
         make_switch(content_group, settings, 'show-clock', '显示时间')
@@ -320,7 +341,7 @@ class SettingsWindow(Adw.ApplicationWindow):
                     '隐藏 Vitals 面板项',
                     '气泡已显示性能数据时，可隐藏顶栏的 Vitals 数字')
 
-        # 5. 恢复默认
+        # 7. 恢复默认
         reset_group = Adw.PreferencesGroup()
         page.add(reset_group)
         reset_row = Adw.ActionRow(title='恢复默认外观')

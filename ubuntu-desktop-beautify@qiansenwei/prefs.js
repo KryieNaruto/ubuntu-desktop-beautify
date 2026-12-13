@@ -79,6 +79,31 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         settings.connect('changed::panel-glass', syncPanelSensitive);
         syncPanelSensitive();
 
+        // 窗口液态玻璃（应用窗口背景；由 Blur my Shell 的应用窗口模糊实现）
+        const windowGlass = new Adw.PreferencesGroup({
+            title: '窗口液态玻璃',
+            description: '让应用窗口背景也变成半透明液态玻璃；参数独立于面板与 Dock。',
+        });
+        page.add(windowGlass);
+
+        windowGlass.add(this._switch(settings, 'window-glass', '启用窗口玻璃',
+            '所有应用窗口变为半透明液态玻璃（含聚焦窗口）'));
+        windowGlass.add(this._switch(settings, 'window-glass-liquid', '液态折射',
+            '开启使用折射+噪点管线；关闭则用普通磨砂模糊'));
+        const windowSliders = [
+            this._slider(settings, 'window-glass-opacity', '不透明度', '百分比；越低窗口越透明', 40, 100, 1),
+            this._slider(settings, 'window-glass-radius', '窗口圆角', '像素', 0, 30, 1),
+        ];
+        for (const row of windowSliders)
+            windowGlass.add(row);
+        const syncWindowSensitive = () => {
+            const on = settings.get_boolean('window-glass');
+            for (const row of windowSliders)
+                row.sensitive = on;
+        };
+        settings.connect('changed::window-glass', syncWindowSensitive);
+        syncWindowSensitive();
+
         // 顶部气泡（只影响屏幕顶部那一排）
         const bubble = new Adw.PreferencesGroup({
             title: '顶部气泡',
@@ -97,6 +122,8 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
                 'glass-tint', 'dock-glass', 'dock-padding', 'dock-spacing', 'dock-bottom-margin', 'dock-width',
                 'panel-glass', 'panel-glass-tint', 'panel-glass-radius',
                 'panel-glass-edge', 'panel-glass-blur',
+                'window-glass', 'window-glass-opacity',
+                'window-glass-radius', 'window-glass-liquid',
                 'blur', 'top-offset', 'hide-panel-clock'])
                 settings.reset(key);
         });
