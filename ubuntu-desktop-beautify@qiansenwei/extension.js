@@ -1334,7 +1334,7 @@ export default class StatusBubblesExtension extends Extension {
         if (!panelBox || !panel)
             return;
 
-        const want = this._settings.get_boolean('panel-glass') &&
+        const want = this._settings.get_boolean('window-glass') &&
             this._bmsActive && !!this._DynamicPipeline;
         if (!want) {
             this._clearPanelGlass();
@@ -1411,11 +1411,16 @@ export default class StatusBubblesExtension extends Extension {
             return;
 
         const shortSide = Math.min(width, height);
-        const radiusPct = this._settings.get_int('panel-glass-radius');
-        const radius = Math.max(0, Math.round(shortSide * radiusPct / 100));
-        const glassTint = this._settings.get_int('panel-glass-tint');
-        const glassEdge = this._settings.get_int('panel-glass-edge');
-        const glassBlur = this._settings.get_int('panel-glass-blur');
+        // 面板与应用窗口共用一组 window-glass* 参数：
+        // 圆角直接取像素值（不超过面板半高），染色由不透明度反推，
+        // 边缘折射与模糊强度取内部固定值，不额外暴露旋钮。
+        const windowRadius = this._settings.get_int('window-glass-radius');
+        const opacity = this._settings.get_int('window-glass-opacity');
+        const liquid = this._settings.get_boolean('window-glass-liquid');
+        const radius = Math.max(0, Math.min(windowRadius, Math.floor(shortSide / 2)));
+        const glassTint = Math.round((100 - opacity) * 0.55);
+        const glassEdge = 8;
+        const glassBlur = 6;
         const metrics = {
             scale: height / 44,
             height,
@@ -1425,6 +1430,7 @@ export default class StatusBubblesExtension extends Extension {
                 1.5 * Math.max(0.6, Math.min(1.5, height / 44)) * 100) / 100),
             glassTint: glassTint / 100,
             glassBlur,
+            glassLiquid: liquid,
         };
         state.holder._metrics = metrics;
 
@@ -1438,7 +1444,7 @@ export default class StatusBubblesExtension extends Extension {
         const ok = !!(state.holder._sbCapture ||
             (state.holder._sbEffects?.length > 0));
         const sig = `${width}x${height} radius=${radius} tint=${glassTint} ` +
-            `edge=${glassEdge} blur=${glassBlur} ok=${ok}`;
+            `liquid=${liquid} ok=${ok}`;
         if (sig !== state.lastSig) {
             state.lastSig = sig;
             console.log(`[ubuntu-desktop-beautify] panel glass ${sig}`);
@@ -2050,11 +2056,12 @@ export default class StatusBubblesExtension extends Extension {
             return;
 
         const bg = widget._sbGlassBg;
-        // 面板玻璃用独立的 panel-glass-blur 决定是否走捕获模糊；
-        // 气泡与 Dock 没有该字段，继续跟随全局 blur 开关。
+        // 面板玻璃的模糊/折射随 window-glass* 参数派生；
+        // 气泡与 Dock 没有 glassBlur 字段，继续跟随全局 blur 开关。
         const wantBlur = typeof metrics.glassBlur === 'number'
             ? metrics.glassBlur > 0
             : (this._settings?.get_boolean('blur') ?? false);
+        const wantRefraction = metrics.glassLiquid !== false;
 
         if (wantBlur && this._DynamicPipeline) {
             try {
@@ -2085,7 +2092,7 @@ export default class StatusBubblesExtension extends Extension {
                     effects.push(blur);
                 }
 
-                if (this._RefractionEffect) {
+                if (wantRefraction && this._RefractionEffect) {
                     const refraction = new this._RefractionEffect({
                         strength: 1,
                         blur_radius: glassBlur / 3,
@@ -2121,7 +2128,7 @@ export default class StatusBubblesExtension extends Extension {
             }
         }
 
-        if (!this._RefractionEffect)
+        if (!wantRefraction || !this._RefractionEffect)
             return;
 
         try {

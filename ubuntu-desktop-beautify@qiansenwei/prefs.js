@@ -54,45 +54,20 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         if (dockSettings)
             dock.add(this._slider(dockSettings, 'dash-max-icon-size', 'Dock 图标大小', '像素；调大后 Dock 整体变高', 16, 64, 4));
 
-        // 面板液态玻璃（参数与气泡、Dock 独立）
-        const panelGlass = new Adw.PreferencesGroup({
-            title: '面板液态玻璃',
-            description: '让 GNOME 顶栏背景也使用液态玻璃；参数与气泡、Dock 完全独立。',
-        });
-        page.add(panelGlass);
-
-        panelGlass.add(this._switch(settings, 'panel-glass', '启用面板玻璃',
-            '顶栏变为液态玻璃，窗口内容会透过顶栏显示'));
-        const panelSliders = [
-            this._slider(settings, 'panel-glass-tint', '染色浓度', '百分比，0 = 最透明', 0, 40, 1),
-            this._slider(settings, 'panel-glass-radius', '圆角', '占面板高度的百分比，0 = 直角', 0, 50, 5),
-            this._slider(settings, 'panel-glass-edge', '边缘折射', '折射带厚度，像素', 2, 30, 1),
-            this._slider(settings, 'panel-glass-blur', '模糊强度', '背景模糊半径，0 = 不模糊', 0, 20, 1),
-        ];
-        for (const row of panelSliders)
-            panelGlass.add(row);
-        const syncPanelSensitive = () => {
-            const on = settings.get_boolean('panel-glass');
-            for (const row of panelSliders)
-                row.sensitive = on;
-        };
-        settings.connect('changed::panel-glass', syncPanelSensitive);
-        syncPanelSensitive();
-
-        // 窗口液态玻璃（应用窗口背景；由 Blur my Shell 的应用窗口模糊实现）
+        // 液态玻璃（应用窗口与 GNOME 顶栏共用一组参数）
         const windowGlass = new Adw.PreferencesGroup({
-            title: '窗口液态玻璃',
-            description: '让应用窗口背景也变成半透明液态玻璃；参数独立于面板与 Dock。',
+            title: '液态玻璃',
+            description: '应用窗口与 GNOME 顶栏背景变为半透明液态玻璃，共用这一组参数。',
         });
         page.add(windowGlass);
 
-        windowGlass.add(this._switch(settings, 'window-glass', '启用窗口玻璃',
-            '所有应用窗口变为半透明液态玻璃（含聚焦窗口）'));
+        windowGlass.add(this._switch(settings, 'window-glass', '启用液态玻璃',
+            '所有应用窗口与顶栏变为半透明液态玻璃（含聚焦窗口）'));
         windowGlass.add(this._switch(settings, 'window-glass-liquid', '液态折射',
-            '开启使用折射+噪点管线；关闭则用普通磨砂模糊'));
+            '开启使用折射+噪点管线；关闭则用普通磨砂模糊（顶栏同步关闭折射）'));
         const windowSliders = [
-            this._slider(settings, 'window-glass-opacity', '不透明度', '百分比；越低窗口越透明', 40, 100, 1),
-            this._slider(settings, 'window-glass-radius', '窗口圆角', '像素', 0, 30, 1),
+            this._slider(settings, 'window-glass-opacity', '不透明度', '百分比；越低窗口越透明，顶栏染色随之变淡', 40, 100, 1),
+            this._slider(settings, 'window-glass-radius', '圆角', '像素；顶栏按半高封顶', 0, 30, 1),
         ];
         for (const row of windowSliders)
             windowGlass.add(row);
@@ -120,8 +95,6 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         resetButton.connect('clicked', () => {
             for (const key of ['bubble-scale', 'corner-radius', 'group-spacing',
                 'glass-tint', 'dock-glass', 'dock-padding', 'dock-spacing', 'dock-bottom-margin', 'dock-width',
-                'panel-glass', 'panel-glass-tint', 'panel-glass-radius',
-                'panel-glass-edge', 'panel-glass-blur',
                 'window-glass', 'window-glass-opacity',
                 'window-glass-radius', 'window-glass-liquid',
                 'blur', 'top-offset', 'hide-panel-clock'])

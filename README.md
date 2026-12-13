@@ -5,8 +5,7 @@ GNOME Shell 46 桌面美化扩展（UUID：`ubuntu-desktop-beautify@qiansenwei`�
 - **顶部状态气泡**：苹果风磨砂「液态玻璃」胶囊，显示时间与顶栏同款性能数据，右侧按应用分组显示通知气泡。
 - **托盘提醒**：微信等托盘应用进入 attention 状态或图标高频闪烁时生成提醒气泡，点击打开对应窗口。
 - **Dock 液态玻璃**：Ubuntu Dock 复用同一套捕获 + 折射 + 圆角管线；可调位置、图标居中、是否铺满屏幕、Dock 宽度、图标大小、留白与间距。
-- **面板液态玻璃**：GNOME 顶栏背景也可切换为液态玻璃，窗口内容会透过顶栏显示；染色浓度、圆角、边缘折射、模糊强度四组参数与气泡、Dock 完全独立。
-- **窗口液态玻璃**：应用窗口背景变为半透明液态玻璃（Blur my Shell 应用窗口模糊 + Liquid Glass 管线）；不透明度、圆角、是否液态折射可单独调。
+- **液态玻璃**：应用窗口与 GNOME 顶栏背景变为半透明液态玻璃（Blur my Shell 应用窗口模糊 + Liquid Glass 管线）；不透明度、圆角、是否液态折射统一调整，窗口与顶栏共用同一组参数。
 - **一套设置应用**：所有数值都用**拖拽滑杆**调整，改动即时写入 GSettings 并生效。
 
 > 这是 `status-bubbles@qiansenwei` 的合并继任版本。安装脚本会自动把旧版配置迁移到新 schema，并禁用旧的同名扩展。
@@ -76,15 +75,10 @@ gnome-extensions prefs ubuntu-desktop-beautify@qiansenwei
 | `dock-spacing` | 0 | Dock 图标之间的额外间距（像素，0~40） |
 | `dock-bottom-margin` | 0 | Dock 与屏幕底边的距离（像素，0~40） |
 | `dock-width` | 0 | Dock 图标行左右各额外加宽（像素，0~200），需关闭「铺满屏幕」 |
-| `panel-glass` | false | 顶栏使用液态玻璃背景 |
-| `panel-glass-tint` | 9 | 面板玻璃染色浓度百分比（0~40） |
-| `panel-glass-radius` | 0 | 面板玻璃圆角占面板高度的百分比（0~50） |
-| `panel-glass-edge` | 8 | 面板玻璃边缘折射带厚度（像素，2~30） |
-| `panel-glass-blur` | 6 | 面板背景模糊半径（0~20，0 = 不模糊） |
-| `window-glass` | false | 应用窗口背景使用半透明液态玻璃 |
-| `window-glass-opacity` | 84 | 窗口不透明度百分比（40~100），越低越透明 |
-| `window-glass-radius` | 15 | 窗口玻璃圆角（像素，0~30） |
-| `window-glass-liquid` | true | 使用 BMS Liquid Glass 管线（折射+噪点）；关闭为普通磨砂 |
+| `window-glass` | false | 应用窗口与顶栏使用半透明液态玻璃 |
+| `window-glass-opacity` | 84 | 不透明度百分比（40~100），越低越透明；顶栏染色由它反推 |
+| `window-glass-radius` | 15 | 玻璃圆角（像素，0~30）；顶栏不超过半高 |
+| `window-glass-liquid` | true | 使用 BMS Liquid Glass 管线（折射+噪点）；关闭为普通磨砂（顶栏同步关闭折射） |
 | （Ubuntu Dock）`dock-position` | BOTTOM | Dock 位置：LEFT / RIGHT / BOTTOM / TOP |
 | （Ubuntu Dock）`always-center-icons` | true | 图标在 Dock 中居中（铺满屏幕时生效） |
 | （Ubuntu Dock）`extend-height` | false | Dock 是否占满整条屏幕边缘；关闭后是居中悬浮条，`dock-width` 才生效 |
@@ -117,7 +111,7 @@ ubuntu-desktop-beautify/
 - 图标闪烁检测是启发式，下载进度、同步动画等其他持续动画图标可能误报。
 - GNOME 每个应用最多保留 3 条通知，消息角标最大 3。
 - 圆角模糊/折射依赖 Blur my Shell 的私有实现，升级后路径或 API 可能变化；扩展已做动态 import + 失败降级。
-- 窗口液态玻璃由 Blur my Shell 的「应用窗口」模糊实现：它把所有窗口整体设为半透明并在窗口背后做模糊/折射，因此窗口里的文字与图片也会一起变半透明；不支持逐窗口定制（Blur my Shell 自己的黑白名单除外）。
+- 液态玻璃由 Blur my Shell 的「应用窗口」模糊实现：它把所有应用窗口整体设为半透明并在窗口背后做模糊/折射，因此窗口里的文字与图片也会一起变半透明；不支持逐窗口定制（Blur my Shell 自己的黑白名单除外）。GNOME 顶栏复用同一组参数：圆角按像素（半高封顶）、染色由不透明度反推、边缘折射与模糊强度为内部固定值。
 
 ## 历史
 
