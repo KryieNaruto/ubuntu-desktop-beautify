@@ -30,10 +30,7 @@ RESET_KEYS = [
     'dock-spacing',
     'dock-bottom-margin',
     'dock-width',
-    'window-glass',
-    'window-glass-opacity',
-    'window-glass-radius',
-    'window-glass-liquid',
+    'panel-glass',
     'blur',
     'top-offset',
     'hide-panel-clock',
@@ -229,15 +226,17 @@ class SettingsWindow(Adw.ApplicationWindow):
         # 2. 玻璃样式
         glass_group = Adw.PreferencesGroup(
             title='玻璃样式',
-            description='顶部气泡与 Dock 共用这套参数，改完两边同时生效。',
+            description='顶部气泡、Dock 与顶栏共用这套算法和参数，改完同时生效。',
         )
         page.add(glass_group)
         make_slider(glass_group, settings, 'corner-radius', '圆角',
-                  '占气泡高度的百分比，50 = 完全胶囊', 0, 50, step=5)
+                  '占高度的百分比，50 = 完全胶囊', 0, 50, step=5)
         make_slider(glass_group, settings, 'glass-tint', '玻璃浓度',
                   '百分比，0 = 最透明', 0, 40)
         make_switch(glass_group, settings, 'blur', '磨砂模糊',
                     '在玻璃背后做背景模糊')
+        make_switch(glass_group, settings, 'panel-glass', '顶栏液态玻璃',
+                    '与 Dock 使用同一套捕获 + 折射 + 圆角算法和参数')
 
         # 3. Dock
         dock_group = Adw.PreferencesGroup(
@@ -286,24 +285,7 @@ class SettingsWindow(Adw.ApplicationWindow):
                 subtitle='未检测到 Ubuntu Dock，无法调整',
             ))
 
-        # 4. 液态玻璃（应用窗口与 GNOME 顶栏共用一组参数）
-        window_group = Adw.PreferencesGroup(
-            title='液态玻璃',
-            description='应用窗口与 GNOME 顶栏背景变为半透明液态玻璃，共用这一组参数。',
-        )
-        page.add(window_group)
-        make_switch(window_group, settings, 'window-glass', '启用液态玻璃',
-                    '所有应用窗口与顶栏变为半透明液态玻璃（含聚焦窗口）')
-        make_switch(window_group, settings, 'window-glass-liquid', '液态折射',
-                    '开启使用折射+噪点管线；关闭则用普通磨砂模糊（顶栏同步关闭折射）')
-        opacity_row = make_slider(window_group, settings, 'window-glass-opacity',
-                                  '不透明度', '百分比；越低窗口越透明，顶栏染色随之变淡', 40, 100)
-        window_radius_row = make_slider(window_group, settings, 'window-glass-radius',
-                                        '圆角', '像素；顶栏按半高封顶', 0, 30)
-        for row in (opacity_row, window_radius_row):
-            bind_sensitive(row, settings, 'window-glass')
-
-        # 5. 显示内容
+        # 4. 显示内容
         content_group = Adw.PreferencesGroup(title='显示内容')
         page.add(content_group)
         make_switch(content_group, settings, 'show-clock', '显示时间')
@@ -317,7 +299,7 @@ class SettingsWindow(Adw.ApplicationWindow):
                     '隐藏 Vitals 面板项',
                     '气泡已显示性能数据时，可隐藏顶栏的 Vitals 数字')
 
-        # 6. 恢复默认
+        # 5. 恢复默认
         reset_group = Adw.PreferencesGroup()
         page.add(reset_group)
         reset_row = Adw.ActionRow(title='恢复默认外观')

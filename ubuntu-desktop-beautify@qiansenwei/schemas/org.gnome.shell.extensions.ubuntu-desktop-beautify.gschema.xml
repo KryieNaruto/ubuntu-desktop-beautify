@@ -128,30 +128,10 @@
       <description>Dock 图标行左右各额外加宽的像素数，玻璃背景同步变宽。</description>
     </key>
 
-    <key name="window-glass" type="b">
-      <default>false</default>
-      <summary>液态玻璃</summary>
-      <description>应用窗口与 GNOME 顶栏背景变为半透明液态玻璃（由 Blur my Shell 的应用窗口模糊实现，顶栏由同一组参数派生）。</description>
-    </key>
-
-    <key name="window-glass-opacity" type="i">
-      <default>84</default>
-      <range min="40" max="100"/>
-      <summary>窗口不透明度</summary>
-      <description>窗口整体不透明度百分比，越低越透明。</description>
-    </key>
-
-    <key name="window-glass-radius" type="i">
-      <default>15</default>
-      <range min="0" max="30"/>
-      <summary>窗口圆角</summary>
-      <description>窗口玻璃圆角半径，单位像素。</description>
-    </key>
-
-    <key name="window-glass-liquid" type="b">
+    <key name="panel-glass" type="b">
       <default>true</default>
-      <summary>液态折射</summary>
-      <description>开启时使用 Blur my Shell 的 Liquid Glass 管线（折射与噪点），关闭则用普通磨砂模糊。</description>
+      <summary>顶栏液态玻璃</summary>
+      <description>GNOME 顶栏背景使用与 Dock 相同的捕获 + 折射 + 圆角液态玻璃，共用圆角、玻璃浓度与磨砂模糊参数。</description>
     </key>
 
   </schema>

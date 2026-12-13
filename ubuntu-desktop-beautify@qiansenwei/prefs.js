@@ -20,16 +20,18 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         });
         window.add(page);
 
-        // 玻璃样式（顶部气泡与 Dock 共用同一套参数）
+        // 玻璃样式（顶部气泡、Dock 与顶栏共用同一套算法和参数）
         const glass = new Adw.PreferencesGroup({
             title: '玻璃样式',
-            description: '顶部气泡与 Dock 共用这套参数，改完两边同时生效。',
+            description: '顶部气泡、Dock 与顶栏共用这套算法和参数，改完同时生效。',
         });
         page.add(glass);
 
-        glass.add(this._slider(settings, 'corner-radius', '圆角', '占气泡高度的百分比，50 = 完全胶囊', 0, 50, 5));
+        glass.add(this._slider(settings, 'corner-radius', '圆角', '占高度的百分比，50 = 完全胶囊', 0, 50, 5));
         glass.add(this._slider(settings, 'glass-tint', '玻璃浓度', '百分比，0 = 最透明', 0, 40, 1));
         glass.add(this._switch(settings, 'blur', '磨砂模糊', '在玻璃背后做背景模糊'));
+        glass.add(this._switch(settings, 'panel-glass', '顶栏液态玻璃',
+            '与 Dock 使用同一套捕获 + 折射 + 圆角算法和参数'));
 
         // Dock
         const dock = new Adw.PreferencesGroup({
@@ -54,31 +56,6 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         if (dockSettings)
             dock.add(this._slider(dockSettings, 'dash-max-icon-size', 'Dock 图标大小', '像素；调大后 Dock 整体变高', 16, 64, 4));
 
-        // 液态玻璃（应用窗口与 GNOME 顶栏共用一组参数）
-        const windowGlass = new Adw.PreferencesGroup({
-            title: '液态玻璃',
-            description: '应用窗口与 GNOME 顶栏背景变为半透明液态玻璃，共用这一组参数。',
-        });
-        page.add(windowGlass);
-
-        windowGlass.add(this._switch(settings, 'window-glass', '启用液态玻璃',
-            '所有应用窗口与顶栏变为半透明液态玻璃（含聚焦窗口）'));
-        windowGlass.add(this._switch(settings, 'window-glass-liquid', '液态折射',
-            '开启使用折射+噪点管线；关闭则用普通磨砂模糊（顶栏同步关闭折射）'));
-        const windowSliders = [
-            this._slider(settings, 'window-glass-opacity', '不透明度', '百分比；越低窗口越透明，顶栏染色随之变淡', 40, 100, 1),
-            this._slider(settings, 'window-glass-radius', '圆角', '像素；顶栏按半高封顶', 0, 30, 1),
-        ];
-        for (const row of windowSliders)
-            windowGlass.add(row);
-        const syncWindowSensitive = () => {
-            const on = settings.get_boolean('window-glass');
-            for (const row of windowSliders)
-                row.sensitive = on;
-        };
-        settings.connect('changed::window-glass', syncWindowSensitive);
-        syncWindowSensitive();
-
         // 顶部气泡（只影响屏幕顶部那一排）
         const bubble = new Adw.PreferencesGroup({
             title: '顶部气泡',
@@ -95,8 +72,7 @@ export default class StatusBubblesPreferences extends ExtensionPreferences {
         resetButton.connect('clicked', () => {
             for (const key of ['bubble-scale', 'corner-radius', 'group-spacing',
                 'glass-tint', 'dock-glass', 'dock-padding', 'dock-spacing', 'dock-bottom-margin', 'dock-width',
-                'window-glass', 'window-glass-opacity',
-                'window-glass-radius', 'window-glass-liquid',
+                'panel-glass',
                 'blur', 'top-offset', 'hide-panel-clock'])
                 settings.reset(key);
         });

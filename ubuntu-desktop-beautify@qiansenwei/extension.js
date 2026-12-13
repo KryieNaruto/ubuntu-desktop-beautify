@@ -495,9 +495,6 @@ export default class StatusBubblesExtension extends Extension {
         this._panelGlass = null;
         this._bmsPanelSettings = null;
         this._bmsPanelBlurSaved = null;
-        this._bmsWindowSettings = null;
-        this._bmsWindowSaved = null;
-        this._windowGlassSig = '';
         this._getAppIndicatorIcons = null;
         this._iconTheme = new St.IconTheme();
         this._indicatorSignals = new Map();
@@ -743,7 +740,6 @@ export default class StatusBubblesExtension extends Extension {
         this._pill = null;
         this._clearDockGlass();
         this._clearPanelGlass();
-        this._setBmsWindowGlass(false);
         this._box = null;
         this._stats = null;
         this._settings = null;
@@ -1334,7 +1330,7 @@ export default class StatusBubblesExtension extends Extension {
         if (!panelBox || !panel)
             return;
 
-        const want = this._settings.get_boolean('window-glass') &&
+        const want = this._settings.get_boolean('panel-glass') &&
             this._bmsActive && !!this._DynamicPipeline;
         if (!want) {
             this._clearPanelGlass();
@@ -1411,16 +1407,12 @@ export default class StatusBubblesExtension extends Extension {
             return;
 
         const shortSide = Math.min(width, height);
-        // 面板与应用窗口共用一组 window-glass* 参数：
-        // 圆角直接取像素值（不超过面板半高），染色由不透明度反推，
-        // 边缘折射与模糊强度取内部固定值，不额外暴露旋钮。
-        const windowRadius = this._settings.get_int('window-glass-radius');
-        const opacity = this._settings.get_int('window-glass-opacity');
-        const liquid = this._settings.get_boolean('window-glass-liquid');
-        const radius = Math.max(0, Math.min(windowRadius, Math.floor(shortSide / 2)));
-        const glassTint = Math.round((100 - opacity) * 0.55);
-        const glassEdge = 8;
-        const glassBlur = 6;
+        // 与 Dock 使用完全相同的算法与参数：圆角/浓度来自「玻璃样式」，
+        // 边缘折射按短边派生，模糊跟随全局 blur 开关。
+        const cornerPct = this._settings.get_int('corner-radius');
+        const radius = Math.max(0, Math.round(shortSide * cornerPct / 100));
+        const glassTint = this._settings.get_int('glass-tint');
+        const glassEdge = Math.max(4, Math.round(shortSide * 0.3));
         const metrics = {
             scale: height / 44,
             height,
@@ -1429,8 +1421,6 @@ export default class StatusBubblesExtension extends Extension {
             glassRim: Math.max(1, Math.round(
                 1.5 * Math.max(0.6, Math.min(1.5, height / 44)) * 100) / 100),
             glassTint: glassTint / 100,
-            glassBlur,
-            glassLiquid: liquid,
         };
         state.holder._metrics = metrics;
 
@@ -1444,7 +1434,7 @@ export default class StatusBubblesExtension extends Extension {
         const ok = !!(state.holder._sbCapture ||
             (state.holder._sbEffects?.length > 0));
         const sig = `${width}x${height} radius=${radius} tint=${glassTint} ` +
-            `liquid=${liquid} ok=${ok}`;
+            `edge=${glassEdge} ok=${ok}`;
         if (sig !== state.lastSig) {
             state.lastSig = sig;
             console.log(`[ubuntu-desktop-beautify] panel glass ${sig}`);
@@ -1520,97 +1510,6 @@ export default class StatusBubblesExtension extends Extension {
                 if (settings.get_boolean('blur') !== saved)
                     settings.set_boolean('blur', saved);
             }
-        } catch (e) {
-            // BMS 设置不可用
-        }
-    }
-
-    _applyWindowGlass() {
-        if (!this._settings)
-            return;
-        const want = this._settings.get_boolean('window-glass') && this._bmsActive;
-        this._setBmsWindowGlass(want);
-        if (!want)
-            return;
-
-        const pct = this._settings.get_int('window-glass-opacity');
-        const radius = this._settings.get_int('window-glass-radius');
-        const liquid = this._settings.get_boolean('window-glass-liquid');
-        const sig = `${pct}% radius=${radius} liquid=${liquid}`;
-        if (sig !== this._windowGlassSig) {
-            this._windowGlassSig = sig;
-            console.log(`[ubuntu-desktop-beautify] window glass ${sig}`);
-        }
-    }
-
-    _ensureBmsApplicationsSettings() {
-        if (this._bmsWindowSettings)
-            return this._bmsWindowSettings;
-        try {
-            const ext = Main.extensionManager.lookup('blur-my-shell@aunetx');
-            const dir = ext?.path ? `${ext.path}/schemas` : null;
-            if (!dir)
-                return null;
-            const source = Gio.SettingsSchemaSource.new_from_directory(
-                dir, Gio.SettingsSchemaSource.get_default(), false);
-            const schema = source?.lookup(
-                'org.gnome.shell.extensions.blur-my-shell.applications', true);
-            if (schema)
-                this._bmsWindowSettings = new Gio.Settings({settings_schema: schema});
-        } catch (e) {
-            this._bmsWindowSettings = null;
-        }
-        return this._bmsWindowSettings;
-    }
-
-    _setBmsWindowGlass(enable) {
-        const settings = this._ensureBmsApplicationsSettings();
-        if (!settings)
-            return;
-        try {
-            if (enable) {
-                if (this._bmsWindowSaved === null) {
-                    this._bmsWindowSaved = {
-                        blur: settings.get_boolean('blur'),
-                        enableAll: settings.get_boolean('enable-all'),
-                        dynamicOpacity: settings.get_boolean('dynamic-opacity'),
-                        opacity: settings.get_int('opacity'),
-                        radius: settings.get_int('corner-radius'),
-                        pipeline: settings.get_string('pipeline'),
-                        autoPipeline: settings.get_boolean('pipeline-auto-mode'),
-                    };
-                }
-                const pct = this._settings.get_int('window-glass-opacity');
-                const radius = this._settings.get_int('window-glass-radius');
-                const liquid = this._settings.get_boolean('window-glass-liquid');
-                settings.set_boolean('pipeline-auto-mode', false);
-                settings.set_string('pipeline',
-                    liquid ? 'pipeline_liquid_glass' : 'pipeline_default');
-                settings.set_int('opacity',
-                    Math.max(0, Math.min(255, Math.round(255 * pct / 100))));
-                settings.set_int('corner-radius', radius);
-                // BMS 默认只模糊非聚焦窗口；窗口玻璃要求聚焦窗口也保持质感
-                settings.set_boolean('dynamic-opacity', false);
-                settings.set_boolean('enable-all', true);
-                settings.set_boolean('blur', true);
-                return;
-            }
-
-            const saved = this._bmsWindowSaved;
-            if (!saved)
-                return;
-            this._bmsWindowSaved = null;
-            // 先关模糊，再逐项恢复，避免中间态以错误参数落盘
-            settings.set_boolean('blur', false);
-            settings.set_boolean('enable-all', saved.enableAll);
-            settings.set_boolean('dynamic-opacity', saved.dynamicOpacity);
-            settings.set_int('opacity', saved.opacity);
-            settings.set_int('corner-radius', saved.radius);
-            settings.set_boolean('pipeline-auto-mode', saved.autoPipeline);
-            settings.set_string('pipeline', saved.pipeline);
-            settings.set_boolean('blur', saved.blur);
-            this._windowGlassSig = '';
-            console.log('[ubuntu-desktop-beautify] window glass disabled');
         } catch (e) {
             // BMS 设置不可用
         }
@@ -1967,7 +1866,6 @@ export default class StatusBubblesExtension extends Extension {
         this._applyPanelOverrides();
         this._applyDockGlass();
         this._applyPanelGlass();
-        this._applyWindowGlass();
     }
 
     _applyPanelOverrides() {
@@ -2042,7 +1940,6 @@ export default class StatusBubblesExtension extends Extension {
             this._applyGlassTo(bubble);
         this._applyDockGlass();
         this._applyPanelGlass();
-        this._applyWindowGlass();
     }
 
     _applyGlassTo(widget) {
@@ -2056,12 +1953,9 @@ export default class StatusBubblesExtension extends Extension {
             return;
 
         const bg = widget._sbGlassBg;
-        // 面板玻璃的模糊/折射随 window-glass* 参数派生；
-        // 气泡与 Dock 没有 glassBlur 字段，继续跟随全局 blur 开关。
         const wantBlur = typeof metrics.glassBlur === 'number'
             ? metrics.glassBlur > 0
             : (this._settings?.get_boolean('blur') ?? false);
-        const wantRefraction = metrics.glassLiquid !== false;
 
         if (wantBlur && this._DynamicPipeline) {
             try {
@@ -2092,7 +1986,7 @@ export default class StatusBubblesExtension extends Extension {
                     effects.push(blur);
                 }
 
-                if (wantRefraction && this._RefractionEffect) {
+                if (this._RefractionEffect) {
                     const refraction = new this._RefractionEffect({
                         strength: 1,
                         blur_radius: glassBlur / 3,
@@ -2128,7 +2022,7 @@ export default class StatusBubblesExtension extends Extension {
             }
         }
 
-        if (!wantRefraction || !this._RefractionEffect)
+        if (!this._RefractionEffect)
             return;
 
         try {
