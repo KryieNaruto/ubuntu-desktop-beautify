@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+
+  <schema id="org.gnome.shell.extensions.ubuntu-desktop-beautify"
+          path="/org/gnome/shell/extensions/ubuntu-desktop-beautify/">
+
+    <key name="blur" type="b">
+      <default>true</default>
+      <summary>磨砂模糊</summary>
+      <description>在气泡背后做背景模糊。</description>
+    </key>
+
+    <key name="show-clock" type="b">
+      <default>true</default>
+      <summary>显示时间</summary>
+      <description>在气泡中显示当前时间。</description>
+    </key>
+
+    <key name="show-cpu" type="b">
+      <default>true</default>
+      <summary>显示 CPU</summary>
+      <description>显示 CPU 使用率。</description>
+    </key>
+
+    <key name="show-mem" type="b">
+      <default>true</default>
+      <summary>显示内存</summary>
+      <description>显示内存使用情况。</description>
+    </key>
+
+    <key name="show-temp" type="b">
+      <default>true</default>
+      <summary>显示温度</summary>
+      <description>显示系统温度。</description>
+    </key>
+
+    <key name="show-net" type="b">
+      <default>true</default>
+      <summary>显示网速</summary>
+      <description>显示网络上下行速度。</description>
+    </key>
+
+    <key name="hide-panel-clock" type="b">
+      <default>true</default>
+      <summary>隐藏顶栏时钟</summary>
+      <description>顶栏展开时隐藏系统时钟，避免和气泡重复。</description>
+    </key>
+
+    <key name="hide-vitals-panel" type="b">
+      <default>false</default>
+      <summary>隐藏 Vitals 面板项</summary>
+      <description>气泡已显示性能数据时，可隐藏顶栏的 Vitals 数字。</description>
+    </key>
+
+    <key name="stats-interval" type="i">
+      <default>2</default>
+      <range min="1" max="10"/>
+      <summary>刷新间隔</summary>
+      <description>性能数据的刷新间隔，单位秒。</description>
+    </key>
+
+    <key name="top-offset" type="i">
+      <default>12</default>
+      <range min="0" max="80"/>
+      <summary>顶部距离</summary>
+      <description>气泡相对于顶栏的垂直偏移，单位像素。</description>
+    </key>
+
+    <key name="bubble-scale" type="i">
+      <default>115</default>
+      <range min="70" max="200"/>
+      <summary>气泡大小</summary>
+      <description>整体缩放百分比，100 为原始大小。</description>
+    </key>
+
+    <key name="corner-radius" type="i">
+      <default>50</default>
+      <range min="0" max="50"/>
+      <summary>圆角</summary>
+      <description>圆角占气泡高度的百分比，50 表示完全胶囊形。</description>
+    </key>
+
+    <key name="group-spacing" type="i">
+      <default>10</default>
+      <range min="0" max="30"/>
+      <summary>气泡间距</summary>
+      <description>主气泡与通知气泡之间的水平间距，单位像素。</description>
+    </key>
+
+    <key name="glass-tint" type="i">
+      <default>9</default>
+      <range min="0" max="40"/>
+      <summary>玻璃浓度</summary>
+      <description>玻璃染色强度百分比，0 为最透明。</description>
+    </key>
+
+    <key name="dock-glass" type="b">
+      <default>true</default>
+      <summary>Dock 玻璃背景</summary>
+      <description>让底部 Ubuntu Dock 使用与状态气泡相同的液态玻璃背景。</description>
+    </key>
+
+    <key name="dock-padding" type="i">
+      <default>18</default>
+      <range min="0" max="40"/>
+      <summary>Dock 留白</summary>
+      <description>Dock 图标四周的额外留白，单位像素；留白区域右键可打开设置面板。</description>
+    </key>
+
+    <key name="dock-spacing" type="i">
+      <default>0</default>
+      <range min="0" max="40"/>
+      <summary>Dock 图标间距</summary>
+      <description>Dock 图标之间的额外间距，单位像素。</description>
+    </key>
+
+    <key name="dock-bottom-margin" type="i">
+      <default>0</default>
+      <range min="0" max="40"/>
+      <summary>Dock 下边距</summary>
+      <description>Dock 与屏幕底边之间的距离，单位像素。</description>
+    </key>
+
+    <key name="dock-width" type="i">
+      <default>0</default>
+      <range min="0" max="200"/>
+      <summary>Dock 宽度</summary>
+      <description>Dock 图标行左右各额外加宽的像素数，玻璃背景同步变宽。</description>
+    </key>
+
+  </schema>
+
+</schemalist>

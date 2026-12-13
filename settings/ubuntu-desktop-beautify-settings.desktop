@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Ubuntu 桌面美化设置
+GenericName=状态气泡与 Dock 外观设置
+Comment=统一设置顶部状态气泡、通知提醒与 Dock 的液态玻璃外观
+Exec=__EXEC__
+Icon=ubuntu-desktop-beautify-settings
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=ubuntu;desktop;beautify;bubble;dock;glass;桌面美化;状态气泡;Dock;
+StartupNotify=true
+StartupWMClass=ubuntu-desktop-beautify-settings

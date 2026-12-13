@@ -1,0 +1,9 @@
+{
+  "uuid": "ubuntu-desktop-beautify@qiansenwei",
+  "name": "Ubuntu 桌面美化",
+  "description": "苹果风磨砂状态气泡、通知提醒与 Dock 液态玻璃，一套设置统一调整。",
+  "shell-version": ["46"],
+  "settings-schema": "org.gnome.shell.extensions.ubuntu-desktop-beautify",
+  "gettext-domain": "ubuntu-desktop-beautify",
+  "version": 1
+}
